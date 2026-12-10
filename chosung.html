@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>초성 게임</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Malgun Gothic", sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    /* 초기 시작 및 모드 선택 화면 */
+    .start-screen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      justify-content: center;
+      align-items: center;
+      background-color: #f8fafc;
+      z-index: 50;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+
+    .start-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .initial-view,
+    .mode-select-view,
+    .custom-input-view {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .hidden-view {
+      display: none !important;
+    }
+
+    #startBtn {
+      padding: 20px 52px;
+      font-size: 22px;
+      font-weight: 700;
+      color: #ffffff;
+      background: linear-gradient(135deg, #2563eb, #3b82f6);
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 12px 30px rgba(37, 99, 235, 0.25);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+
+    #startBtn:hover:not(:disabled) {
+      transform: translateY(-3px) scale(1.02);
+      box-shadow: 0 16px 36px rgba(37, 99, 235, 0.35);
+    }
+
+    #startBtn:disabled {
+      background: #cbd5e1;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    .dict-status {
+      font-size: 13px;
+      color: #64748b;
+      font-weight: 500;
+    }
+
+    /* 모드 선택 버튼 그리드 */
+    .mode-cards {
+      display: flex;
+      gap: 20px;
+      animation: fadeUp 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .mode-card-btn {
+      width: 190px;
+      height: 170px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 26px;
+      padding: 24px 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.06);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .mode-card-btn:hover {
+      transform: translateY(-5px);
+      border-color: #3b82f6;
+      box-shadow: 0 16px 34px rgba(37, 99, 235, 0.16);
+    }
+
+    .mode-card-btn .mode-title {
+      font-size: 24px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .mode-card-btn .mode-desc {
+      font-size: 13px;
+      font-weight: 500;
+      color: #64748b;
+      text-align: center;
+      line-height: 1.4;
+    }
+
+    /* 커스텀 초성 입력 화면 */
+    .custom-input-view {
+      animation: fadeUp 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .custom-box-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      background: #ffffff;
+      padding: 28px 36px;
+      border-radius: 28px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.07);
+    }
+
+    #customChosungInput {
+      width: 180px;
+      height: 68px;
+      text-align: center;
+      font-size: 34px;
+      font-weight: 800;
+      letter-spacing: 8px;
+      color: #0f172a;
+      background: #f8fafc;
+      border: 2px solid #cbd5e1;
+      border-radius: 18px;
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+
+    #customChosungInput:focus {
+      border-color: #2563eb;
+      background: #ffffff;
+    }
+
+    .custom-hint {
+      font-size: 13px;
+      font-weight: 500;
+      color: #64748b;
+      min-height: 18px;
+    }
+
+    .custom-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .btn-primary {
+      padding: 12px 28px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+      background: #2563eb;
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      background: #1d4ed8;
+      transform: scale(1.03);
+    }
+
+    .btn-secondary {
+      padding: 12px 22px;
+      font-size: 15px;
+      font-weight: 600;
+      color: #475569;
+      background: #f1f5f9;
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .btn-secondary:hover {
+      background: #e2e8f0;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* 제시 초성 컨테이너 */
+    .chosung-stage {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(1);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      opacity: 0;
+      z-index: 30;
+      pointer-events: none;
+      user-select: none;
+      transition: top 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .chosung-stage.at-top {
+      top: 124px;
+      transform: translate(-50%, -50%) scale(0.92);
+    }
+
+    .tiles-row {
+      display: flex;
+      gap: 20px;
+    }
+
+    .chosung-tile {
+      width: 124px;
+      height: 124px;
+      background: #ffffff;
+      color: #0f172a;
+      border: 1px solid #e2e8f0;
+      border-radius: 26px;
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 68px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    /* 입력한 단어 개수 & 챌린지 가로 시간 게이지 영역 */
+    .status-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      opacity: 0;
+      transform: translateY(-4px);
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+
+    .status-area.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .badge-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .word-count-badge,
+    .timer-badge {
+      font-size: 14px;
+      font-weight: 600;
+      color: #334155;
+      background: #e2e8f0;
+      padding: 6px 16px;
+      border-radius: 999px;
+      transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275), background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .word-count-badge.bump {
+      transform: scale(1.12);
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+
+    .timer-badge {
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timer-badge.warning {
+      background: #fff7ed;
+      color: #ea580c;
+    }
+
+    .timer-badge.urgent {
+      background: #fef2f2;
+      color: #dc2626;
+    }
+
+    /* 챌린지 모드 가로형 남은 시간 게이지 */
+    .timer-gauge-track {
+      width: 500px;
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .timer-gauge-fill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, #2563eb, #3b82f6);
+      border-radius: 999px;
+      transform-origin: left center;
+      transition: width 1s linear, background 0.3s ease;
+    }
+
+    .timer-gauge-fill.warning {
+      background: linear-gradient(90deg, #f97316, #fb923c);
+    }
+
+    .timer-gauge-fill.urgent {
+      background: linear-gradient(90deg, #dc2626, #ef4444);
+    }
+
+    /* 초성 아래 5 x N 단어 격자 영역 */
+    .grid-container {
+      width: 100%;
+      max-width: 960px;
+      margin-top: 256px;
+      margin-bottom: 140px;
+      padding: 0 32px;
+      flex: 1;
+      overflow-y: auto;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+    }
+
+    .grid-container.visible {
+      opacity: 1;
+    }
+
+    .grid-container::-webkit-scrollbar {
+      width: 6px;
+    }
+    .grid-container::-webkit-scrollbar-thumb {
+      background-color: #cbd5e1;
+      border-radius: 999px;
+    }
+
+    .word-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 16px;
+      width: 100%;
+    }
+
+    .word-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 20px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.03);
+      animation: cardAppear 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .word-card .word-text {
+      font-size: 23px;
+      font-weight: 700;
+      color: #1e293b;
+    }
+
+    @keyframes cardAppear {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.92);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    /* 화면 하단 제미나이 스타일 플로팅 입력창 영역 */
+    .floating-bottom {
+      position: fixed;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 680px;
+      padding: 0 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.5s ease;
+    }
+
+    .floating-bottom.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .toast-message {
+      height: 28px;
+      line-height: 20px;
+      margin-bottom: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 4px 16px;
+      border-radius: 999px;
+      opacity: 0;
+      transform: translateY(6px);
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+    .toast-message.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .toast-message.success {
+      color: #059669;
+      background: #ecfdf5;
+    }
+    .toast-message.error {
+      color: #dc2626;
+      background: #fef2f2;
+    }
+
+    .prompt-bar {
+      width: 100%;
+      background: #ffffff;
+      border: 1px solid #dfe3e8;
+      border-radius: 32px;
+      padding: 10px 12px 10px 26px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.08);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .prompt-bar:focus-within {
+      border-color: #93c5fd;
+      box-shadow: 0 10px 34px rgba(37, 99, 235, 0.12);
+    }
+
+    #wordInput {
+      flex: 1;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-size: 18px;
+      font-weight: 500;
+      color: #0f172a;
+      line-height: 1.5;
+    }
+
+    #wordInput:disabled {
+      color: #94a3b8;
+    }
+
+    #wordInput::placeholder {
+      color: #94a3b8;
+      font-weight: 400;
+    }
+
+    #submitBtn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: none;
+      background-color: #0f172a;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 0.2s ease, transform 0.15s ease;
+    }
+
+    #submitBtn:hover:not(:disabled) {
+      background-color: #2563eb;
+      transform: scale(1.05);
+    }
+
+    #submitBtn:disabled {
+      background-color: #cbd5e1;
+      cursor: not-allowed;
+    }
+
+    #submitBtn svg {
+      width: 20px;
+      height: 20px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* 챌린지 종료 결과 모달 */
+    .result-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.35);
+      backdrop-filter: blur(4px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 60;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+
+    .result-overlay.visible {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .result-modal {
+      background: #ffffff;
+      border-radius: 28px;
+      padding: 36px 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 20px 48px rgba(15, 23, 42, 0.18);
+      transform: scale(0.92);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .result-overlay.visible .result-modal {
+      transform: scale(1);
+    }
+
+    .result-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: #64748b;
+    }
+
+    .result-chosung-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 16px;
+      background: #f1f5f9;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #334155;
+      margin-top: 2px;
+    }
+
+    .result-chosung-pill strong {
+      font-size: 18px;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: 2px;
+    }
+
+    .result-score {
+      font-size: 46px;
+      font-weight: 800;
+      color: #2563eb;
+      line-height: 1.1;
+      margin: 4px 0 12px;
+    }
+
+    .result-actions {
+      display: flex;
+      gap: 12px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 초기 시작 및 모드 선택 화면 -->
+  <div class="start-screen" id="startScreen">
+    <!-- 1단계: 시작하기 버튼 및 사전 자동 불러오기 상태 -->
+    <div class="initial-view" id="initialView">
+      <button id="startBtn" onclick="showModeSelect()" disabled>시작하기</button>
+      <div class="dict-status" id="dictStatus">words.txt 사전을 불러오는 중...</div>
+    </div>
+
+    <!-- 2단계: 무한 / 챌린지 / 커스텀 모드 선택 -->
+    <div class="mode-select-view hidden-view" id="modeSelectView">
+      <div class="mode-cards">
+        <button class="mode-card-btn" onclick="startGame('infinite')">
+          <span class="mode-title">무한</span>
+          <span class="mode-desc">시간 제한 없이<br>자유롭게 단어 입력</span>
+        </button>
+        <button class="mode-card-btn" onclick="startGame('challenge')">
+          <span class="mode-title">챌린지</span>
+          <span class="mode-desc">100초 동안<br>최대한 많이 입력</span>
+        </button>
+        <button class="mode-card-btn" onclick="showCustomInput()">
+          <span class="mode-title">커스텀</span>
+          <span class="mode-desc">원하는 초성을 직접<br>지정하여 플레이</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 3단계: 커스텀 초성 입력 -->
+    <div class="custom-input-view hidden-view" id="customInputView">
+      <div class="custom-box-wrapper">
+        <input type="text" id="customChosungInput" maxlength="2" autocomplete="off">
+        <div class="custom-hint" id="customHint">두 글자 초성을 입력하세요</div>
+        <div class="custom-actions">
+          <button class="btn-secondary" onclick="backToModeSelect()">뒤로</button>
+          <button class="btn-primary" onclick="startCustomGame()">시작</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 정사각형 박스 2개 + 입력한 단어 개수 & 가로형 시간 게이지 -->
+  <div class="chosung-stage" id="chosungStage">
+    <div class="tiles-row">
+      <div class="chosung-tile" id="chosung1">ㅇ</div>
+      <div class="chosung-tile" id="chosung2">ㅇ</div>
+    </div>
+    <div class="status-area" id="statusArea">
+      <div class="badge-row">
+        <div class="word-count-badge" id="wordCountBadge">입력한 단어 0개</div>
+        <div class="timer-badge" id="timerBadge" style="display: none;">100초</div>
+      </div>
+      <div class="timer-gauge-track" id="timerGaugeTrack" style="display: none;">
+        <div class="timer-gauge-fill" id="timerGaugeFill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 초성 아래 가로 5 x 세로 N 격자 영역 -->
+  <div class="grid-container" id="gridContainer">
+    <div class="word-grid" id="wordGrid"></div>
+  </div>
+
+  <!-- 하단 제미나이 스타일 플로팅 입력창 -->
+  <div class="floating-bottom" id="floatingBottom">
+    <div class="toast-message" id="message"></div>
+    <div class="prompt-bar">
+      <input type="text" id="wordInput" placeholder="초성에 맞는 두 글자 단어를 입력하세요..." autocomplete="off">
+      <button id="submitBtn" onclick="checkWord()" aria-label="입력">
+        <svg viewBox="0 0 24 24">
+          <line x1="12" y1="19" x2="12" y2="5"></line>
+          <polyline points="5 12 12 5 19 12"></polyline>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- 챌린지 종료 결과 모달 -->
+  <div class="result-overlay" id="resultOverlay">
+    <div class="result-modal">
+      <div class="result-label">100초 챌린지 종료</div>
+      <div class="result-chosung-pill">제시 초성 <strong id="resultChosungText">ㅅㄱ</strong></div>
+      <div class="result-score" id="resultScoreText">0개</div>
+      <div class="result-actions">
+        <button class="btn-secondary" onclick="returnToMenu()">모드 선택</button>
+        <button class="btn-primary" onclick="restartChallenge()">다시 하기</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const CHOSUNG_LIST = ['ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+  const SINGLE_CONSONANT_SET = new Set(CHOSUNG_LIST);
+  const COMMON_CONSONANTS = new Set(['ㄱ', 'ㄴ', 'ㄷ', 'ㅁ', 'ㅂ', 'ㅅ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅎ']);
+  const DICT_URL = "./words.txt";
+  const CHALLENGE_DURATION = 100;
+
+  const DICT_SET = new Set();
+  const CHOSUNG_MAP = new Map();
+
+  let currentChosung = "";
+  let currentMode = "infinite";
+  let usedWords = new Set();
+  let challengeTimer = null;
+  let timeLeft = CHALLENGE_DURATION;
+  let isGameActive = false;
+
+  const startScreen = document.getElementById("startScreen");
+  const initialView = document.getElementById("initialView");
+  const modeSelectView = document.getElementById("modeSelectView");
+  const customInputView = document.getElementById("customInputView");
+  const customChosungInput = document.getElementById("customChosungInput");
+  const customHint = document.getElementById("customHint");
+
+  const startBtn = document.getElementById("startBtn");
+  const dictStatus = document.getElementById("dictStatus");
+
+  const chosungStage = document.getElementById("chosungStage");
+  const chosung1 = document.getElementById("chosung1");
+  const chosung2 = document.getElementById("chosung2");
+  const statusArea = document.getElementById("statusArea");
+  const wordCountBadge = document.getElementById("wordCountBadge");
+  const timerBadge = document.getElementById("timerBadge");
+  const timerGaugeTrack = document.getElementById("timerGaugeTrack");
+  const timerGaugeFill = document.getElementById("timerGaugeFill");
+
+  const gridContainer = document.getElementById("gridContainer");
+  const wordGrid = document.getElementById("wordGrid");
+  const floatingBottom = document.getElementById("floatingBottom");
+  const wordInput = document.getElementById("wordInput");
+  const submitBtn = document.getElementById("submitBtn");
+  const messageEl = document.getElementById("message");
+
+  const resultOverlay = document.getElementById("resultOverlay");
+  const resultChosungText = document.getElementById("resultChosungText");
+  const resultScoreText = document.getElementById("resultScoreText");
+
+  wordInput.addEventListener("keypress", function(e) {
+    if (e.key === "Enter") {
+      checkWord();
+    }
+  });
+
+  customChosungInput.addEventListener("input", function() {
+    const val = customChosungInput.value.trim();
+    if (val.length === 2 && SINGLE_CONSONANT_SET.has(val[0]) && SINGLE_CONSONANT_SET.has(val[1])) {
+      const count = CHOSUNG_MAP.get(val)?.length || 0;
+      customHint.innerText = count > 0
+        ? `사전에 '${val}' 단어 ${count}개 등재됨`
+        : `'${val}' 초성에 해당하는 사전 단어가 없습니다`;
+      customHint.style.color = count > 0 ? "#059669" : "#dc2626";
+    } else {
+      customHint.innerText = "두 글자 초성을 입력하세요";
+      customHint.style.color = "#64748b";
+    }
+  });
+
+  customChosungInput.addEventListener("keypress", function(e) {
+    if (e.key === "Enter") {
+      startCustomGame();
+    }
+  });
+
+  function getChosung(str) {
+    let result = "";
+    for (let i = 0; i < str.length; i++) {
+      const code = str.charCodeAt(i) - 44032;
+      if (code >= 0 && code <= 11171) {
+        result += CHOSUNG_LIST[Math.floor(code / 588)];
+      } else {
+        result += str[i];
+      }
+    }
+    return result;
+  }
+
+  function registerWord(word) {
+    if (/^[가-힣]{2}$/.test(word) && !DICT_SET.has(word)) {
+      DICT_SET.add(word);
+      const cs = getChosung(word);
+      if (!CHOSUNG_MAP.has(cs)) {
+        CHOSUNG_MAP.set(cs, []);
+      }
+      CHOSUNG_MAP.get(cs).push(word);
+    }
+  }
+
+  function parseAndLoadText(rawText) {
+    DICT_SET.clear();
+    CHOSUNG_MAP.clear();
+
+    const lines = rawText.split(/\r?\n/);
+    for (let line of lines) {
+      const token = line.split(/[\/,\t]/)[0].trim();
+      if (/^[가-힣]{2}$/.test(token)) {
+        registerWord(token);
+      }
+    }
+
+    if (DICT_SET.size > 0) {
+      startBtn.disabled = false;
+      dictStatus.innerText = `사전 등재 두 글자 단어 ${DICT_SET.size.toLocaleString()}개 준비 완료`;
+    } else {
+      startBtn.disabled = true;
+      dictStatus.innerText = "words.txt에서 유효한 두 글자 단어를 찾지 못했습니다";
+    }
+  }
+
+  async function loadDictionaryFromServer() {
+    try {
+      const res = await fetch(DICT_URL, { cache: "no-store" });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const text = await res.text();
+      parseAndLoadText(text);
+    } catch (err) {
+      startBtn.disabled = true;
+      dictStatus.innerText = "words.txt 파일을 불러올 수 없습니다 (웹 서버/GitHub Pages에서 실행해 주세요)";
+    }
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    loadDictionaryFromServer();
+  });
+
+  function showModeSelect() {
+    if (DICT_SET.size === 0) return;
+    initialView.classList.add("hidden-view");
+    customInputView.classList.add("hidden-view");
+    modeSelectView.classList.remove("hidden-view");
+  }
+
+  function showCustomInput() {
+    modeSelectView.classList.add("hidden-view");
+    customInputView.classList.remove("hidden-view");
+    customChosungInput.value = "";
+    customHint.innerText = "두 글자 초성을 입력하세요";
+    customHint.style.color = "#64748b";
+    setTimeout(() => customChosungInput.focus(), 50);
+  }
+
+  function backToModeSelect() {
+    customInputView.classList.add("hidden-view");
+    modeSelectView.classList.remove("hidden-view");
+  }
+
+  function updateEnteredCount(animate = false) {
+    wordCountBadge.innerText = `입력한 단어 ${usedWords.size}개`;
+    if (animate) {
+      wordCountBadge.classList.add("bump");
+      setTimeout(() => {
+        wordCountBadge.classList.remove("bump");
+      }, 220);
+    }
+  }
+
+  function getRichChosungPool() {
+    const ranked = Array.from(CHOSUNG_MAP.entries())
+      .filter(([cs]) => COMMON_CONSONANTS.has(cs[0]) && COMMON_CONSONANTS.has(cs[1]))
+      .sort((a, b) => b[1].length - a[1].length)
+      .slice(0, 50)
+      .map(([cs]) => cs);
+
+    return ranked.length > 0 ? ranked : Array.from(CHOSUNG_MAP.keys());
+  }
+
+  function startCustomGame() {
+    const customVal = customChosungInput.value.trim();
+    if (customVal.length !== 2 || !SINGLE_CONSONANT_SET.has(customVal[0]) || !SINGLE_CONSONANT_SET.has(customVal[1])) {
+      customHint.innerText = "올바른 자음 두 글자를 입력하세요";
+      customHint.style.color = "#dc2626";
+      customChosungInput.focus();
+      return;
+    }
+
+    const availableWords = CHOSUNG_MAP.get(customVal)?.length || 0;
+    if (availableWords === 0) {
+      customHint.innerText = `'${customVal}' 초성에 해당하는 사전 단어가 없습니다`;
+      customHint.style.color = "#dc2626";
+      customChosungInput.focus();
+      return;
+    }
+
+    startGame("custom", customVal);
+  }
+
+  function resetTimerUI() {
+    timeLeft = CHALLENGE_DURATION;
+    timerBadge.innerText = `${CHALLENGE_DURATION}초`;
+    timerBadge.classList.remove("warning", "urgent");
+
+    timerGaugeFill.style.transition = "none";
+    timerGaugeFill.style.width = "100%";
+    timerGaugeFill.classList.remove("warning", "urgent");
+    void timerGaugeFill.offsetWidth;
+    timerGaugeFill.style.transition = "width 1s linear, background 0.3s ease";
+  }
+
+  function startGame(mode, fixedChosung = null) {
+    if (DICT_SET.size === 0) return;
+
+    clearInterval(challengeTimer);
+    currentMode = mode;
+    usedWords.clear();
+    wordGrid.innerHTML = "";
+    isGameActive = true;
+
+    wordInput.disabled = false;
+    submitBtn.disabled = false;
+    wordInput.value = "";
+    resultOverlay.classList.remove("visible");
+
+    if (fixedChosung) {
+      currentChosung = fixedChosung;
+    } else {
+      const richPool = getRichChosungPool();
+      currentChosung = richPool[Math.floor(Math.random() * richPool.length)];
+    }
+
+    chosung1.innerText = currentChosung[0];
+    chosung2.innerText = currentChosung[1];
+
+    updateEnteredCount(false);
+
+    if (currentMode === "challenge") {
+      timerBadge.style.display = "inline-block";
+      timerGaugeTrack.style.display = "block";
+      resetTimerUI();
+    } else {
+      timerBadge.style.display = "none";
+      timerGaugeTrack.style.display = "none";
+    }
+
+    statusArea.classList.remove("visible");
+    chosungStage.classList.remove("at-top");
+    gridContainer.classList.remove("visible");
+    floatingBottom.classList.remove("visible");
+
+    startScreen.classList.add("hidden");
+
+    chosungStage.style.opacity = "1";
+    const popAnim = chosungStage.animate(
+      [
+        { transform: "translate(-50%, -50%) scale(0.35)", opacity: 0 },
+        { transform: "translate(-50%, -50%) scale(1.12)", opacity: 1, offset: 0.72 },
+        { transform: "translate(-50%, -50%) scale(1)", opacity: 1 }
+      ],
+      {
+        duration: 450,
+        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+        fill: "forwards"
+      }
+    );
+
+    popAnim.onfinish = () => {
+      popAnim.cancel();
+      setTimeout(() => {
+        chosungStage.classList.add("at-top");
+
+        setTimeout(() => {
+          statusArea.classList.add("visible");
+          gridContainer.classList.add("visible");
+          floatingBottom.classList.add("visible");
+          wordInput.focus();
+
+          if (currentMode === "challenge") {
+            startChallengeCountdown();
+          }
+        }, 420);
+      }, 280);
+    };
+  }
+
+  function startChallengeCountdown() {
+    clearInterval(challengeTimer);
+    requestAnimationFrame(() => {
+      timerGaugeFill.style.width = `${((timeLeft - 1) / CHALLENGE_DURATION) * 100}%`;
+    });
+
+    challengeTimer = setInterval(() => {
+      timeLeft -= 1;
+
+      if (timeLeft <= 10) {
+        timerBadge.classList.remove("warning");
+        timerBadge.classList.add("urgent");
+        timerGaugeFill.classList.remove("warning");
+        timerGaugeFill.classList.add("urgent");
+      } else if (timeLeft <= 25) {
+        timerBadge.classList.add("warning");
+        timerGaugeFill.classList.add("warning");
+      }
+
+      if (timeLeft <= 0) {
+        timerBadge.innerText = "0초";
+        timerGaugeFill.style.width = "0%";
+        clearInterval(challengeTimer);
+        endChallengeMode();
+      } else {
+        timerBadge.innerText = `${timeLeft}초`;
+        timerGaugeFill.style.width = `${((timeLeft - 1) / CHALLENGE_DURATION) * 100}%`;
+      }
+    }, 1000);
+  }
+
+  function endChallengeMode() {
+    isGameActive = false;
+    wordInput.disabled = true;
+    submitBtn.disabled = true;
+    resultChosungText.innerText = currentChosung;
+    resultScoreText.innerText = `${usedWords.size}개`;
+    resultOverlay.classList.add("visible");
+  }
+
+  function restartChallenge() {
+    startGame("challenge");
+  }
+
+  function returnToMenu() {
+    clearInterval(challengeTimer);
+    isGameActive = false;
+    resultOverlay.classList.remove("visible");
+    chosungStage.style.opacity = "0";
+    chosungStage.classList.remove("at-top");
+    statusArea.classList.remove("visible");
+    gridContainer.classList.remove("visible");
+    floatingBottom.classList.remove("visible");
+
+    initialView.classList.add("hidden-view");
+    customInputView.classList.add("hidden-view");
+    modeSelectView.classList.remove("hidden-view");
+    startScreen.classList.remove("hidden");
+  }
+
+  function checkWord() {
+    if (!isGameActive) return;
+
+    const word = wordInput.value.trim();
+    if (!word) return;
+
+    wordInput.value = "";
+    wordInput.focus();
+
+    if (!/^[가-힣]{2}$/.test(word)) {
+      showMessage("한글 두 글자만 입력할 수 있습니다", "error");
+      return;
+    }
+
+    if (getChosung(word) !== currentChosung) {
+      showMessage(`초성 '${currentChosung}'에 맞지 않습니다`, "error");
+      return;
+    }
+
+    if (usedWords.has(word)) {
+      showMessage("이미 입력한 단어입니다", "error");
+      return;
+    }
+
+    if (DICT_SET.has(word)) {
+      usedWords.add(word);
+      updateEnteredCount(true);
+      showMessage(`'${word}' 정답`, "success");
+      addWordToGrid(word);
+    } else {
+      showMessage("사전에 없는 단어입니다", "error");
+    }
+  }
+
+  function addWordToGrid(word) {
+    const card = document.createElement("div");
+    card.className = "word-card";
+    card.innerHTML = `<span class="word-text">${word}</span>`;
+    wordGrid.appendChild(card);
+    gridContainer.scrollTop = gridContainer.scrollHeight;
+  }
+
+  let msgTimeout = null;
+  function showMessage(msg, type) {
+    clearTimeout(msgTimeout);
+
+    if (!msg) {
+      messageEl.classList.remove("visible");
+      return;
+    }
+
+    messageEl.innerText = msg;
+    messageEl.className = `toast-message ${type} visible`;
+
+    msgTimeout = setTimeout(() => {
+      messageEl.classList.remove("visible");
+    }, 1000);
+  }
+</script>
+
+</body>
+</html>
